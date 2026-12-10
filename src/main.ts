@@ -5,6 +5,7 @@ import { timeline } from './data/timeline';
 import { subplots } from './data/subplots';
 import { references } from './data/references';
 import { oeuvre } from './data/oeuvre';
+import { quotes } from './data/quotes';
 import type { Entry } from './data/types';
 
 type Route = 'overview' | 'plot' | 'characters' | 'timeline' | 'subplots' | 'references' | 'oeuvre';
@@ -27,6 +28,7 @@ const matches = (value: unknown, query: string): boolean => normalized(String(va
 let query = '';
 let category = 'All';
 let pendingTarget = '';
+let quoteTimer: number | undefined;
 
 const arc = `<svg class="arc-mark" viewBox="0 0 118 26" fill="none" aria-hidden="true"><path d="M1 24C31 24 37 2 59 2s28 22 58 22M59 0v7M2 19v7m114-7v7" stroke="currentColor"/><circle cx="59" cy="2" r="2" fill="currentColor"/></svg>`;
 const arrow = `<span aria-hidden="true">↗</span>`;
@@ -119,6 +121,15 @@ function overview(): string {
       <p>Pynchon’s encyclopedic novel moves from lyric tragedy to slapstick songs, from scientific argument to second-person address. Its square section breaks invite a cinematic reading, like film sprocket holes, though their origin as a design choice is more complicated.</p>
       <a class="underlined-link" href="#plot">EXPLORE THE FOUR PARTS <span>→</span></a></div></div>
     </section>
+    <section class="quotes-section" aria-labelledby="quotes-heading" aria-roledescription="carousel">
+      <div class="section-label"><span>FROM THE NOVEL</span>${arc}<span>SELECTED PASSAGES</span></div>
+      <div class="quotes-layout"><div><div class="kicker">WORDS FROM THE ARCHIVE</div><h2 id="quotes-heading">Notable <em>quotes.</em></h2></div>
+        <div class="quote-carousel">
+          <div class="quote-slides" aria-live="off">${quotes.map((quote, index) => `<figure class="quote-slide" role="group" aria-roledescription="slide" aria-label="${index + 1} of ${quotes.length}" ${index ? 'hidden' : ''}><blockquote>“${escapeHtml(quote)}”</blockquote><figcaption>THOMAS PYNCHON <span>/</span> <cite>GRAVITY’S RAINBOW</cite></figcaption></figure>`).join('')}</div>
+          <div class="quote-controls"><div class="quote-counter" aria-hidden="true"><span data-quote-current>01</span> <span>/</span> ${String(quotes.length).padStart(2, '0')}</div><div class="quote-buttons"><button type="button" data-quote-prev aria-label="Previous quote">←</button><button type="button" data-quote-next aria-label="Next quote">→</button><button type="button" class="quote-play" data-quote-play>PAUSE</button></div></div>
+        </div>
+      </div>
+    </section>
     <section class="contents-section"><div class="section-heading"><div><div class="kicker">THE ARCHIVE / CONTENTS</div><h2>Find your way <em>through.</em></h2></div><p>A book this vast asks for more than a map.<br>Choose a point of entry.</p></div>
       <div class="contents-grid">
       ${[
@@ -192,6 +203,8 @@ function searchResults(): string {
 }
 
 function render(): void {
+  window.clearInterval(quoteTimer);
+  quoteTimer = undefined;
   const route = currentRoute();
   document.querySelectorAll<HTMLAnchorElement>('[data-route]').forEach(link => {
     if (link.dataset.route === route && !query.trim()) link.setAttribute('aria-current', 'page');
@@ -200,6 +213,8 @@ function render(): void {
   const main = document.querySelector<HTMLElement>('#main')!;
   const pages: Record<Route, () => string> = { overview, plot, characters: charactersPage, timeline: timelinePage, subplots: subplotsPage, references: referencesPage, oeuvre: oeuvrePage };
   main.innerHTML = query.trim() ? searchResults() : pages[route]();
+  const carousel = main.querySelector<HTMLElement>('.quote-carousel');
+  if (carousel) setupQuotes(carousel);
   main.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(button => button.addEventListener('click', () => {
     category = button.dataset.filter ?? 'All';
     render();
@@ -215,6 +230,43 @@ function render(): void {
       revealTarget();
     }
   }));
+}
+
+function setupQuotes(carousel: HTMLElement): void {
+  const slides = [...carousel.querySelectorAll<HTMLElement>('.quote-slide')];
+  const slideContainer = carousel.querySelector<HTMLElement>('.quote-slides')!;
+  const counter = carousel.querySelector<HTMLElement>('[data-quote-current]')!;
+  const play = carousel.querySelector<HTMLButtonElement>('[data-quote-play]')!;
+  let current = 0;
+
+  const stop = (): void => {
+    window.clearInterval(quoteTimer);
+    quoteTimer = undefined;
+    play.textContent = 'PLAY';
+    play.setAttribute('aria-label', 'Play quote slideshow');
+  };
+  const show = (index: number, announce: boolean): void => {
+    current = (index + slides.length) % slides.length;
+    slideContainer.setAttribute('aria-live', announce ? 'polite' : 'off');
+    slides.forEach((slide, slideIndex) => { slide.hidden = slideIndex !== current; });
+    counter.textContent = String(current + 1).padStart(2, '0');
+  };
+  const start = (): void => {
+    window.clearInterval(quoteTimer);
+    quoteTimer = window.setInterval(() => {
+      if (!document.hidden) show(current + 1, false);
+    }, 8000);
+    play.textContent = 'PAUSE';
+    play.setAttribute('aria-label', 'Pause quote slideshow');
+  };
+
+  carousel.querySelector<HTMLButtonElement>('[data-quote-prev]')!.addEventListener('click', () => { stop(); show(current - 1, true); });
+  carousel.querySelector<HTMLButtonElement>('[data-quote-next]')!.addEventListener('click', () => { stop(); show(current + 1, true); });
+  play.addEventListener('click', () => { if (quoteTimer === undefined) start(); else stop(); });
+  carousel.addEventListener('mouseenter', stop);
+  carousel.addEventListener('focusin', stop);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) stop();
+  else start();
 }
 
 function revealTarget(): void {
