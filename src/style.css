@@ -146,12 +146,6 @@ h1 em, h2 em { font-weight: 400; }
 .map-frame { border: 1px solid var(--rule); padding: 16px; background: var(--paper-deep); margin-top: 35px; }
 .map-header, .map-caption { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font: 9px var(--mono); letter-spacing: .09em; }
 .map-header { padding-bottom: 13px; }.map-caption { padding-top: 13px; }
-.map-zoom-controls { display: flex; align-items: center; gap: 5px; }
-.map-zoom-controls button { min-width: 28px; height: 28px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; font: 14px var(--mono); }
-.map-zoom-controls button:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
-.map-zoom-controls button:disabled { opacity: .35; cursor: default; }
-.map-zoom-controls output { min-width: 44px; text-align: center; color: var(--muted); }
-.map-zoom-controls .map-reset { width: auto; padding: 0 8px; font-size: 8px; letter-spacing: .08em; }
 .world-map { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
 .map-water { fill: var(--paper); }.graticule { stroke: var(--rule); stroke-width: .7; stroke-dasharray: 2 4; }
 .land { fill: var(--paper-deep); stroke: #b9aa96; stroke-width: 1; stroke-linejoin: round; }
@@ -161,13 +155,14 @@ h1 em, h2 em { font-weight: 400; }
 .map-pin { cursor: pointer; }.pin-halo { fill: var(--paper); opacity: .8; }.pin-dot { fill: var(--red); stroke: var(--paper); stroke-width: 1; }
 .map-pin.selected .pin-dot { fill: #2b547e; }.map-pin.selected .pin-halo { stroke: #2b547e; stroke-width: 1; }
 .map-pin text { fill: var(--ink); font: bold 7px var(--mono); letter-spacing: .02em; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.europe-pin .pin-dot { fill: var(--red); }.europe-pin .pin-number { fill: var(--paper); stroke: none; font: 700 8px var(--mono); text-anchor: middle; pointer-events: none; }
-.europe-key rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
-.europe-key-title, .europe-key-subtitle { fill: var(--ink); font: 700 8px var(--mono); letter-spacing: .08em; }
-.europe-key-subtitle { fill: var(--muted); font-size: 7px; }
-.europe-key-leader { fill: none; stroke: var(--red); stroke-width: 1; stroke-dasharray: 3 3; opacity: .9; }
-.europe-key-row { cursor: pointer; }.europe-key-row text { fill: var(--ink); font: 600 6.5px var(--mono); letter-spacing: .01em; paint-order: stroke; stroke: var(--paper); stroke-width: 2.5px; stroke-linejoin: round; }
-.europe-key-row:hover text { fill: var(--red); }.europe-key-number { fill: var(--red); }
+.europe-inset > rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.europe-inset-title { fill: var(--ink); font: 700 8px var(--mono); letter-spacing: .1em; }
+.europe-inset-graticule { stroke: var(--rule); stroke-width: .5; stroke-dasharray: 2 4; }
+.europe-inset-land { fill: var(--paper-deep); stroke: #a99a86; stroke-width: .8; fill-rule: evenodd; }
+.europe-inset-pin { cursor: pointer; }.europe-inset-pin .pin-dot { fill: var(--red); }.europe-inset-pin.selected .pin-dot { fill: #2b547e; }.europe-inset-pin.selected .pin-halo { stroke: #2b547e; stroke-width: 1; }
+.europe-inset-leader { fill: none; stroke: var(--muted); stroke-width: .65; stroke-dasharray: 2 3; }
+.europe-inset-label { cursor: pointer; }.europe-inset-label text { fill: var(--ink); font: 700 6px var(--mono); letter-spacing: 0; paint-order: stroke; stroke: var(--paper); stroke-width: 2.5px; stroke-linejoin: round; }.europe-inset-label text tspan { fill: var(--red); }
+.europe-inset-label:hover text { fill: var(--red); }
 .map-pin:focus-visible .pin-halo, .route-hit:focus-visible { outline: none; stroke: var(--red); stroke-width: 2; }
 .atlas-bottom { display: grid; grid-template-columns: .8fr 1.2fr; gap: 9%; margin: 45px 0 100px; }
 .dossier { border: 1px solid var(--rule); border-top: 3px solid var(--red); padding: 26px 30px; background: var(--paper-deep); }
