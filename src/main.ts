@@ -6,17 +6,21 @@ import { subplots } from './data/subplots';
 import { references } from './data/references';
 import { oeuvre } from './data/oeuvre';
 import { quotes } from './data/quotes';
+import { locations, strands } from './data/locations';
+import type { Location, StrandId } from './data/locations';
+import { coastlines } from './data/coastlines';
 import type { Entry } from './data/types';
 
-type Route = 'overview' | 'plot' | 'characters' | 'timeline' | 'subplots' | 'references' | 'oeuvre';
+type Route = 'overview' | 'plot' | 'atlas' | 'characters' | 'timeline' | 'subplots' | 'references' | 'oeuvre';
 const routes: { id: Route; label: string; number: string }[] = [
   { id: 'overview', label: 'Overview', number: '01' },
   { id: 'plot', label: 'Plot', number: '02' },
-  { id: 'characters', label: 'Characters', number: '03' },
-  { id: 'timeline', label: 'Timeline', number: '04' },
-  { id: 'subplots', label: 'Subplots', number: '05' },
-  { id: 'references', label: 'References', number: '06' },
-  { id: 'oeuvre', label: 'Oeuvre', number: '07' },
+  { id: 'atlas', label: 'Atlas', number: '03' },
+  { id: 'characters', label: 'Characters', number: '04' },
+  { id: 'timeline', label: 'Timeline', number: '05' },
+  { id: 'subplots', label: 'Subplots', number: '06' },
+  { id: 'references', label: 'References', number: '07' },
+  { id: 'oeuvre', label: 'Oeuvre', number: '08' },
 ];
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -29,6 +33,9 @@ let query = '';
 let category = 'All';
 let pendingTarget = '';
 let quoteTimer: number | undefined;
+let strandFilter: StrandId | 'all' = 'all';
+let selectedLocation = 'london';
+let selectedRoute: StrandId | null = null;
 
 const arc = `<svg class="arc-mark" viewBox="0 0 118 26" fill="none" aria-hidden="true"><path d="M1 24C31 24 37 2 59 2s28 22 58 22M59 0v7M2 19v7m114-7v7" stroke="currentColor"/><circle cx="59" cy="2" r="2" fill="currentColor"/></svg>`;
 const arrow = `<span aria-hidden="true">↗</span>`;
@@ -134,11 +141,12 @@ function overview(): string {
       <div class="contents-grid">
       ${[
         ['02', 'plot', 'The four parts', 'A route through the novel’s shifting terrain.', '21 / 8 / 32 / 12'],
-        ['03', 'characters', 'The cast of characters', 'Meet the wanderers, watchers, and unlikely heroes.', '21 PERSONNEL FILES'],
-        ['04', 'timeline', 'A chronology', 'History and fiction, plotted along the same arc.', '1904 → 1970s'],
-        ['05', 'subplots', 'Stories within stories', 'The strange, luminous detours along the way.', '06 CASE FILES'],
-        ['06', 'references', 'The reference index', 'Rockets, chemistry, cinema, and everything between.', '13 FIELD NOTES'],
-        ['07', 'oeuvre', 'The wider orbit', 'This novel in the constellation of Pynchon’s work.', `${String(oeuvre.length).padStart(2, '0')} NOVELS`],
+        ['03', 'atlas', 'The atlas', 'Trace the rocket and its wanderers across Europe and beyond.', '12 LOCATIONS'],
+        ['04', 'characters', 'The cast of characters', 'Meet the wanderers, watchers, and unlikely heroes.', '21 PERSONNEL FILES'],
+        ['05', 'timeline', 'A chronology', 'History and fiction, plotted along the same arc.', '1904 → 1970s'],
+        ['06', 'subplots', 'Stories within stories', 'The strange, luminous detours along the way.', '06 CASE FILES'],
+        ['07', 'references', 'The reference index', 'Rockets, chemistry, cinema, and everything between.', '13 FIELD NOTES'],
+        ['08', 'oeuvre', 'The wider orbit', 'This novel in the constellation of Pynchon’s work.', `${String(oeuvre.length).padStart(2, '0')} NOVELS`],
       ].map(([n, href, title, text, meta]) => `<a class="content-card" href="#${href}"><div class="card-top"><span>FILE ${n}</span>${arrow}</div><h3>${title}</h3><p>${text}</p><div class="card-meta">${meta}</div></a>`).join('')}</div>
     </section>
     <section class="themes-section"><div class="section-label"><span>02 / FIELD NOTES</span>${arc}<span>RECURRING SIGNALS</span></div><div class="themes-grid"><div><div class="kicker">WHAT TO LOOK FOR</div><h2>Everything is<br><em>connected. Maybe.</em></h2></div><div><p class="lead">The novel asks whether the patterns we find are evidence of design—or a way to make chance bearable.</p><div class="theme-list"><div><span>01</span><p><strong>Fate & chance</strong> Probability contests the promise of perfect control.</p></div><div><span>02</span><p><strong>The passed-over</strong> The Elect and the Preterite divide a world of power and exclusion.</p></div><div><span>03</span><p><strong>Machines & power</strong> Conditioning, cartels, and the rocket carry war into peacetime.</p></div></div></div></div></section>`;
@@ -150,6 +158,71 @@ function plot(): string {
   return `${pageHead('02', 'A STRUCTURAL BREAKDOWN', 'The four', 'parts', 'A guide to the book’s four movements, from the London Blitz to the last suspended instant. The novel’s 73 episodes are unnumbered; the notes below group key events by part rather than claiming exact episode boundaries.')}
     <div class="section-label"><span>THE FLIGHT PATH</span>${arc}<span>21 / 8 / 32 / 12 EPISODES</span></div>
     <div class="part-list">${parts.map(part => `<article class="part" data-search-entry="${escapeHtml(part.title)}"><div class="part-heading"><div class="part-number">${part.number}</div><div><div class="kicker">${part.period}</div><h2>${part.title}</h2><p>${part.description}</p></div><div class="part-count">${({ '01': '21', '02': '08', '03': '32', '04': '12' } as Record<string, string>)[part.number]}<span> EPISODES</span></div></div><div class="episode-list">${part.episodes.map((episode, index) => `<details class="episode" data-search-entry="${escapeHtml(episode.title)}"><summary><span class="episode-num">NOTE ${String(index + 1).padStart(2, '0')}</span><span>${episode.title}</span><span class="episode-place">${episode.place}</span><span class="plus">+</span></summary><div class="episode-body"><div class="kicker">${episode.date} &nbsp; / &nbsp; ${episode.place}</div><p>${episode.summary}</p></div></details>`).join('')}</div>${sprocket}</article>`).join('')}</div>`;
+}
+
+const mapWidth = 900;
+const mercatorScale = mapWidth / (2 * Math.PI);
+const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
+const mapTop = mercatorY(80);
+const mapHeight = Math.ceil(mercatorScale * (mapTop - mercatorY(-60)));
+
+function projectCoordinates(lon: number, lat: number): [number, number] {
+  return [(lon + 180) * mapWidth / 360, (mapTop - mercatorY(lat)) * mercatorScale];
+}
+
+function project(location: Location): [number, number] {
+  return projectCoordinates(location.lon, location.lat);
+}
+
+const landPaths = coastlines.map(polygon => `<path d="${polygon.map(ring => ring.map(([lon, lat], index) => {
+  const [x, y] = projectCoordinates(lon, lat);
+  return `${index ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+}).join(' ') + 'Z').join(' ')}"/>`).join('');
+
+function mapSvg(): string {
+  const activeStrands = strandFilter === 'all' ? strands : strands.filter(strand => strand.id === strandFilter);
+  const activeIds = strandFilter === 'all'
+    ? new Set(locations.map(location => location.id))
+    : new Set(activeStrands.flatMap(strand => strand.stops));
+  const longitudeLines = [-120, -60, 0, 60, 120].map(lon => {
+    const [x] = projectCoordinates(lon, 0);
+    return `<line x1="${x}" y1="0" x2="${x}" y2="${mapHeight}"/>`;
+  }).join('');
+  const latitudeLines = [-60, -30, 0, 30, 60].map(lat => {
+    const [, y] = projectCoordinates(0, lat);
+    return `<line x1="0" y1="${y}" x2="${mapWidth}" y2="${y}"/>`;
+  }).join('');
+  const routes = activeStrands.map(strand => {
+    const points = strand.stops.map(id => project(locations.find(location => location.id === id)!).join(',')).join(' ');
+    return `<polyline class="route-hit" points="${points}" data-route="${strand.id}" tabindex="0" role="button" aria-label="Open ${strand.name} route dossier"/><polyline class="route-line ${selectedRoute === strand.id ? 'selected' : ''}" points="${points}" stroke="${strand.color}" pointer-events="none"/>`;
+  }).join('');
+  const pins = locations.filter(location => activeIds.has(location.id)).map(location => {
+    const [x, y] = project(location);
+    return `<g class="map-pin ${selectedLocation === location.id && !selectedRoute ? 'selected' : ''}" transform="translate(${x} ${y})" data-location="${location.id}" role="button" tabindex="0" aria-label="Open ${location.name} dossier"><circle class="pin-halo" r="10"/><circle class="pin-dot" r="4"/><text x="8" y="-8">${location.name.toUpperCase()}</text></g>`;
+  }).join('');
+  return `<svg class="world-map" viewBox="0 0 ${mapWidth} ${mapHeight}" role="group" aria-label="Mercator world map of the novel’s routes. Select a route or location for its dossier.">
+    <rect width="${mapWidth}" height="${mapHeight}" class="map-water"/><g class="graticule">${longitudeLines}${latitudeLines}</g>
+    <g class="land" fill-rule="evenodd">${landPaths}</g>
+    <g class="map-labels"><text x="55" y="350">PACIFIC OCEAN</text><text x="320" y="370">ATLANTIC OCEAN</text><text x="620" y="420">INDIAN OCEAN</text><text x="16" y="${mapHeight - 12}">PLATE I. / MERCATOR PROJECTION</text><text x="763" y="${mapHeight - 12}">80°N — 60°S</text></g>
+    <g>${routes}</g><g>${pins}</g></svg>`;
+}
+
+function dossier(): string {
+  if (selectedRoute) {
+    const strand = strands.find(entry => entry.id === selectedRoute)!;
+    const stops = strand.stops.map(id => locations.find(location => location.id === id)!);
+    return `<span class="dossier-kicker">ROUTE DOSSIER / ${strand.shortName.toUpperCase()}</span><h3>${strand.name}</h3><p>${strand.description}</p><dl><div><dt>ITINERARY</dt><dd>${stops.map(location => location.name).join(' → ')}</dd></div><div><dt>READING THE MAP</dt><dd>These lines connect thematic locations; they are not exact travel itineraries. Select a pin for a place dossier.</dd></div></dl><details class="route-context"><summary>Part, history &amp; people at each stop <span class="plus">+</span></summary>${stops.map(location => `<div class="route-stop"><strong>${location.name}</strong><p><b>In the novel:</b> ${location.parts}<br><b>Context:</b> ${location.event}<br><b>Key figures:</b> ${location.characters}</p></div>`).join('')}</details>`;
+  }
+  const location = locations.find(entry => entry.id === selectedLocation)!;
+  return `<span class="dossier-kicker">PLACE DOSSIER / ${location.region.toUpperCase()}</span><h3>${location.name}</h3><p>${location.description}</p><dl><div><dt>IN THE NOVEL</dt><dd>${location.parts}</dd></div><div><dt>HISTORICAL CONTEXT</dt><dd>${location.event}</dd></div><div><dt>KEY FIGURES</dt><dd>${location.characters}</dd></div><div><dt>COORDINATES</dt><dd>${Math.abs(location.lat).toFixed(2)}° ${location.lat >= 0 ? 'N' : 'S'} / ${Math.abs(location.lon).toFixed(2)}° ${location.lon >= 0 ? 'E' : 'W'}${location.coordinateNote ? ` <span class="coordinate-note">(${location.coordinateNote})</span>` : ''}</dd></div></dl>`;
+}
+
+function atlas(): string {
+  return `${pageHead('03', 'THE GEOGRAPHY', 'An atlas of', 'the rocket', 'Trace the novel’s routes through wartime Europe, occupied Germany, the wider world, and the postwar present.')}
+    <div class="section-label"><span>THE FLIGHT MAP</span>${arc}<span>${locations.length} LOCATIONS / ${strands.length} ROUTES</span></div>
+    <div class="atlas-toolbar"><div><span class="filter-label">FILTER THE EXPEDITION</span><div class="strand-filters"><button type="button" class="filter-button ${strandFilter === 'all' ? 'active' : ''}" data-strand="all" aria-pressed="${strandFilter === 'all'}">All routes</button>${strands.map(strand => `<button type="button" class="filter-button ${strandFilter === strand.id ? 'active' : ''}" data-strand="${strand.id}" aria-pressed="${strandFilter === strand.id}"><span style="--strand-color:${strand.color}"></span>${strand.shortName}</button>`).join('')}</div></div><div class="map-count">${locations.length} LOCATIONS <span>/</span> ${strands.length} ROUTES</div></div>
+    <div class="map-frame"><div class="map-header"><span>THE KNOWN WORLD &amp; THE ZONE</span><span>PLATE NO. 01</span></div>${mapSvg()}<div class="map-caption"><span>SELECT A PIN OR ROUTE TO EXPLORE</span><span>✳ &nbsp; AN ATLAS OF APPROXIMATIONS</span></div></div>
+    <div class="atlas-bottom"><div class="atlas-intro"><span class="kicker">FIELD NOTES / 01</span><h2>A world in <em>the rocket’s shadow.</em></h2><p>London, the Riviera, the German Zone, and Los Angeles are joined less by an exact itinerary than by pursuit, war, and the systems that make trajectories legible.</p><p>The map uses a Mercator projection, cropped at 80°N and 60°S. Coastlines are from <a class="source-link" href="https://www.naturalearthdata.com/">Natural Earth</a>.</p></div><aside class="dossier" aria-live="polite">${dossier()}</aside></div>`;
 }
 
 function filters(values: string[], label: string): string {
@@ -193,6 +266,7 @@ function oeuvrePage(): string {
 function searchResults(): string {
   const groups: { title: string; route: Route; entries: { title: string; description: string; text: string }[] }[] = [
     { title: 'The four parts', route: 'plot', entries: parts.flatMap(part => [{ title: part.title, description: part.description, text: `${part.title} ${part.period} ${part.description}` }, ...part.episodes.map(e => ({ title: e.title, description: e.summary, text: `${e.title} ${e.place} ${e.date} ${e.summary}` }))]) },
+    { title: 'Atlas', route: 'atlas', entries: locations.map(location => ({ title: location.name, description: location.description, text: `${location.name} ${location.region} ${location.parts} ${location.event} ${location.characters} ${location.description}` })) },
     ...([{ title: 'Characters', route: 'characters', data: characters }, { title: 'Subplots', route: 'subplots', data: subplots }, { title: 'References', route: 'references', data: references }, { title: 'Oeuvre', route: 'oeuvre', data: oeuvre }] as const).map(group => ({ title: group.title, route: group.route, entries: group.data.map(e => ({ title: e.title, description: e.description, text: `${e.title} ${e.category} ${e.description} ${e.detail} ${e.related ?? ''}` })) })),
     { title: 'Timeline', route: 'timeline', entries: timeline.map(e => ({ title: e.title, description: e.description, text: `${e.title} ${e.date} ${e.era} ${e.kind} ${e.description}` })) },
     { title: 'Overview', route: 'overview', entries: [{ title: 'The briefing', description: 'Publication, the novel’s form, and its central themes.', text: '1973 National Book Award Pulitzer controversy London Zone Los Angeles film sprockets determinism chance preterite elect paranoia conditioning cartel' }] },
@@ -211,7 +285,7 @@ function render(): void {
     else link.removeAttribute('aria-current');
   });
   const main = document.querySelector<HTMLElement>('#main')!;
-  const pages: Record<Route, () => string> = { overview, plot, characters: charactersPage, timeline: timelinePage, subplots: subplotsPage, references: referencesPage, oeuvre: oeuvrePage };
+  const pages: Record<Route, () => string> = { overview, plot, atlas, characters: charactersPage, timeline: timelinePage, subplots: subplotsPage, references: referencesPage, oeuvre: oeuvrePage };
   main.innerHTML = query.trim() ? searchResults() : pages[route]();
   const carousel = main.querySelector<HTMLElement>('.quote-carousel');
   if (carousel) setupQuotes(carousel);
@@ -220,11 +294,32 @@ function render(): void {
     render();
     [...main.querySelectorAll<HTMLButtonElement>('[data-filter]')].find(filter => filter.dataset.filter === category)?.focus();
   }));
+  main.querySelectorAll<HTMLButtonElement>('[data-strand]').forEach(button => button.addEventListener('click', () => {
+    strandFilter = (button.dataset.strand === 'all' ? 'all' : button.dataset.strand as StrandId);
+    selectedRoute = null;
+    render();
+  }));
+  main.querySelectorAll<SVGGElement>('[data-location]').forEach(pin => pin.addEventListener('click', () => {
+    selectedLocation = pin.dataset.location ?? selectedLocation;
+    selectedRoute = null;
+    render();
+  }));
+  main.querySelectorAll<SVGPolylineElement>('[data-route]').forEach(route => route.addEventListener('click', () => {
+    selectedRoute = route.dataset.route as StrandId;
+    strandFilter = selectedRoute;
+    render();
+  }));
   main.querySelectorAll<HTMLAnchorElement>('[data-search-link]').forEach(link => link.addEventListener('click', () => {
     query = '';
     document.querySelector<HTMLInputElement>('#site-search')!.value = '';
     category = 'All';
     pendingTarget = link.dataset.target ?? '';
+    const place = locations.find(entry => entry.name === pendingTarget);
+    if (place && link.hash === '#atlas') {
+      selectedLocation = place.id;
+      selectedRoute = null;
+      strandFilter = 'all';
+    }
     if (link.hash === location.hash) {
       render();
       revealTarget();
