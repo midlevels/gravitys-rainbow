@@ -36,6 +36,7 @@ let quoteTimer: number | undefined;
 let strandFilter: StrandId | 'all' = 'all';
 let selectedLocation = 'london';
 let selectedRoute: StrandId | null = null;
+let mapZoom = 1;
 
 const arc = `<svg class="arc-mark" viewBox="0 0 118 26" fill="none" aria-hidden="true"><path d="M1 24C31 24 37 2 59 2s28 22 58 22M59 0v7M2 19v7m114-7v7" stroke="currentColor"/><circle cx="59" cy="2" r="2" fill="currentColor"/></svg>`;
 const arrow = `<span aria-hidden="true">↗</span>`;
@@ -165,6 +166,7 @@ const mercatorScale = mapWidth / (2 * Math.PI);
 const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
 const mapTop = mercatorY(80);
 const mapHeight = Math.ceil(mercatorScale * (mapTop - mercatorY(-60)));
+let mapCenter: [number, number] = [mapWidth / 2, mapHeight / 2];
 
 function projectCoordinates(lon: number, lat: number): [number, number] {
   return [(lon + 180) * mapWidth / 360, (mapTop - mercatorY(lat)) * mercatorScale];
@@ -172,6 +174,20 @@ function projectCoordinates(lon: number, lat: number): [number, number] {
 
 function project(location: Location): [number, number] {
   return projectCoordinates(location.lon, location.lat);
+}
+
+function mapViewBox(): string {
+  const viewWidth = mapWidth / mapZoom;
+  const viewHeight = mapHeight / mapZoom;
+  const x = Math.max(0, Math.min(mapWidth - viewWidth, mapCenter[0] - viewWidth / 2));
+  const y = Math.max(0, Math.min(mapHeight - viewHeight, mapCenter[1] - viewHeight / 2));
+  return `${x.toFixed(1)} ${y.toFixed(1)} ${viewWidth.toFixed(1)} ${viewHeight.toFixed(1)}`;
+}
+
+function setMapZoom(nextZoom: number, center?: [number, number]): void {
+  mapZoom = Math.max(1, Math.min(4, nextZoom));
+  if (mapZoom === 1) mapCenter = [mapWidth / 2, mapHeight / 2];
+  else if (center) mapCenter = center;
 }
 
 const landPaths = coastlines.map(polygon => `<path d="${polygon.map(ring => ring.map(([lon, lat], index) => {
@@ -200,7 +216,7 @@ function mapSvg(): string {
     const [x, y] = project(location);
     return `<g class="map-pin ${selectedLocation === location.id && !selectedRoute ? 'selected' : ''}" transform="translate(${x} ${y})" data-location="${location.id}" role="button" tabindex="0" aria-label="Open ${location.name} dossier"><circle class="pin-halo" r="10"/><circle class="pin-dot" r="4"/><text x="8" y="-8">${location.name.toUpperCase()}</text></g>`;
   }).join('');
-  return `<svg class="world-map" viewBox="0 0 ${mapWidth} ${mapHeight}" role="group" aria-label="Mercator world map of the novel’s routes. Select a route or location for its dossier.">
+  return `<svg class="world-map" viewBox="${mapViewBox()}" role="group" aria-label="Mercator world map of the novel’s routes. Select a route or location for its dossier.">
     <rect width="${mapWidth}" height="${mapHeight}" class="map-water"/><g class="graticule">${longitudeLines}${latitudeLines}</g>
     <g class="land" fill-rule="evenodd">${landPaths}</g>
     <g class="map-labels"><text x="55" y="350">PACIFIC OCEAN</text><text x="320" y="370">ATLANTIC OCEAN</text><text x="620" y="420">INDIAN OCEAN</text><text x="16" y="${mapHeight - 12}">PLATE I. / MERCATOR PROJECTION</text><text x="763" y="${mapHeight - 12}">80°N — 60°S</text></g>
@@ -221,7 +237,7 @@ function atlas(): string {
   return `${pageHead('03', 'THE GEOGRAPHY', 'An atlas of', 'the rocket', 'Trace the novel’s routes through wartime Europe, occupied Germany, the wider world, and the postwar present.')}
     <div class="section-label"><span>THE FLIGHT MAP</span>${arc}<span>${locations.length} LOCATIONS / ${strands.length} ROUTES</span></div>
     <div class="atlas-toolbar"><div><span class="filter-label">FILTER THE EXPEDITION</span><div class="strand-filters"><button type="button" class="filter-button ${strandFilter === 'all' ? 'active' : ''}" data-strand="all" aria-pressed="${strandFilter === 'all'}">All routes</button>${strands.map(strand => `<button type="button" class="filter-button ${strandFilter === strand.id ? 'active' : ''}" data-strand="${strand.id}" aria-pressed="${strandFilter === strand.id}"><span style="--strand-color:${strand.color}"></span>${strand.shortName}</button>`).join('')}</div></div><div class="map-count">${locations.length} LOCATIONS <span>/</span> ${strands.length} ROUTES</div></div>
-    <div class="map-frame"><div class="map-header"><span>THE KNOWN WORLD &amp; THE ZONE</span><span>PLATE NO. 01</span></div>${mapSvg()}<div class="map-caption"><span>SELECT A PIN OR ROUTE TO EXPLORE</span><span>✳ &nbsp; AN ATLAS OF APPROXIMATIONS</span></div></div>
+    <div class="map-frame"><div class="map-header"><span>THE KNOWN WORLD &amp; THE ZONE</span><div class="map-zoom-controls" aria-label="Map zoom controls"><button type="button" data-map-zoom="out" aria-label="Zoom out" ${mapZoom <= 1 ? 'disabled' : ''}>−</button><output aria-live="polite">${Math.round(mapZoom * 100)}%</output><button type="button" data-map-zoom="in" aria-label="Zoom in" ${mapZoom >= 4 ? 'disabled' : ''}>+</button><button type="button" class="map-reset" data-map-zoom="reset">RESET</button></div></div>${mapSvg()}<div class="map-caption"><span>SELECT A PIN OR ROUTE TO EXPLORE</span><span>✳ &nbsp; AN ATLAS OF APPROXIMATIONS</span></div></div>
     <div class="atlas-bottom"><div class="atlas-intro"><span class="kicker">FIELD NOTES / 01</span><h2>A world in <em>the rocket’s shadow.</em></h2><p>London, the Riviera, the German Zone, and Los Angeles are joined less by an exact itinerary than by pursuit, war, and the systems that make trajectories legible.</p><p>The map uses a Mercator projection, cropped at 80°N and 60°S. Coastlines are from <a class="source-link" href="https://www.naturalearthdata.com/">Natural Earth</a>.</p></div><aside class="dossier" aria-live="polite">${dossier()}</aside></div>`;
 }
 
@@ -299,15 +315,46 @@ function render(): void {
     selectedRoute = null;
     render();
   }));
+  main.querySelectorAll<HTMLButtonElement>('[data-map-zoom]').forEach(button => button.addEventListener('click', () => {
+    const action = button.dataset.mapZoom;
+    if (action === 'in') setMapZoom(mapZoom * 1.5);
+    else if (action === 'out') setMapZoom(mapZoom / 1.5);
+    else setMapZoom(1);
+    render();
+  }));
+  const worldMap = main.querySelector<SVGSVGElement>('.world-map');
+  worldMap?.addEventListener('wheel', event => {
+    event.preventDefault();
+    const rect = worldMap.getBoundingClientRect();
+    const [viewX, viewY, viewWidth, viewHeight] = mapViewBox().split(' ').map(Number);
+    const cursorX = viewX + ((event.clientX - rect.left) / rect.width) * viewWidth;
+    const cursorY = viewY + ((event.clientY - rect.top) / rect.height) * viewHeight;
+    setMapZoom(mapZoom * (event.deltaY < 0 ? 1.25 : 0.8), [cursorX, cursorY]);
+    render();
+  }, { passive: false });
   main.querySelectorAll<SVGGElement>('[data-location]').forEach(pin => pin.addEventListener('click', () => {
     selectedLocation = pin.dataset.location ?? selectedLocation;
     selectedRoute = null;
+    const place = locations.find(location => location.id === selectedLocation);
+    if (place) setMapZoom(Math.max(2.25, mapZoom), project(place));
     render();
   }));
   main.querySelectorAll<SVGPolylineElement>('[data-route]').forEach(route => route.addEventListener('click', () => {
     selectedRoute = route.dataset.route as StrandId;
     strandFilter = selectedRoute;
+    const strand = strands.find(entry => entry.id === selectedRoute);
+    if (strand) {
+      const points = strand.stops.map(id => project(locations.find(location => location.id === id)!));
+      const center = points.reduce<[number, number]>((sum, point) => [sum[0] + point[0], sum[1] + point[1]], [0, 0]);
+      setMapZoom(1.5, [center[0] / points.length, center[1] / points.length]);
+    }
     render();
+  }));
+  main.querySelectorAll<SVGElement>('[data-location], [data-route]').forEach(control => control.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      control.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
   }));
   main.querySelectorAll<HTMLAnchorElement>('[data-search-link]').forEach(link => link.addEventListener('click', () => {
     query = '';
@@ -319,6 +366,7 @@ function render(): void {
       selectedLocation = place.id;
       selectedRoute = null;
       strandFilter = 'all';
+      setMapZoom(2.25, project(place));
     }
     if (link.hash === location.hash) {
       render();

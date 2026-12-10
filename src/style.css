@@ -146,6 +146,12 @@ h1 em, h2 em { font-weight: 400; }
 .map-frame { border: 1px solid var(--rule); padding: 16px; background: var(--paper-deep); margin-top: 35px; }
 .map-header, .map-caption { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font: 9px var(--mono); letter-spacing: .09em; }
 .map-header { padding-bottom: 13px; }.map-caption { padding-top: 13px; }
+.map-zoom-controls { display: flex; align-items: center; gap: 5px; }
+.map-zoom-controls button { min-width: 28px; height: 28px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; font: 14px var(--mono); }
+.map-zoom-controls button:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+.map-zoom-controls button:disabled { opacity: .35; cursor: default; }
+.map-zoom-controls output { min-width: 44px; text-align: center; color: var(--muted); }
+.map-zoom-controls .map-reset { width: auto; padding: 0 8px; font-size: 8px; letter-spacing: .08em; }
 .world-map { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
 .map-water { fill: var(--paper); }.graticule { stroke: var(--rule); stroke-width: .7; stroke-dasharray: 2 4; }
 .land { fill: var(--paper-deep); stroke: #b9aa96; stroke-width: 1; stroke-linejoin: round; }
